@@ -179,9 +179,15 @@ If they say yes:
   and open `http://localhost:8080/?emulators`.
 - **Fast first load (Issue #36):** while signed in, the last list shown is kept
   in browser storage (`cloud-copy-<stage>`, removed on sign-out) and shown at
-  once on the next open, with "Updating…" in the summary, a blue dot and
-  edits paused ("One moment, connecting…") until Firebase is ready; to-dos
-  that changed meanwhile flash briefly when the live list arrives.
+  once on the next open, with "Updating…" in the summary and a blue dot until
+  Firebase is ready; to-dos that changed meanwhile flash briefly when the live
+  list arrives. **Edits aren't paused (Issue #104):** a restart on a weak or no
+  connection can leave Firebase's sign-in check hanging for ages, so to-do changes
+  made meanwhile go into a queue on the device (`cloud-pending-<stage>`, new to-dos
+  get a `tmp-…` id; survives restarts) and are sent when `useCloud` runs
+  (`sendQueued` in `app/store.js`); sign-out drops it. Own lists still wait
+  ("One moment, connecting…", `readyLists`). Tested with the emulators by making
+  the auth/Firestore requests hang (`page.route` with no reply), then recovering.
 - Sign-in is shared by all stages (one web address), but each stage keeps its
   own to-do list. Never delete users' cloud or device data without asking.
 
@@ -248,6 +254,12 @@ If they say yes:
   (default) / Done (the earlier green chip, `.done-chip.green`) / Just a tick (`quietDone()`: no chip; the
   box bounces, a line crosses the title off left to right via `li.ticking .t-words`, an inline span inside
   `.t-main` so it crosses each wrapped line, then the row folds away after 0.8 s). Reduce Motion skips all three.
+  **Not done (Issue #103, wording A):** press and hold the tick box ~0.55 s (grey ring grows; `holdStart` in
+  `Row`), or Shift+Space from a keyboard, to mark it withdrawn: `done: true` + `cancelled: true` (only written
+  when used, so older rules weren't hit; `firestore.rules` allows bool|null, rules tests too). Chip: plain white
+  "🎟️ Withdrawn" (Winner!) / "✕ Not done" (Done) / grey ✕ + crossed-off title (Just a tick). In Done: grey ✕
+  box, italic title, a `.sub-pill.not-tag` ("Withdrawn" / "Not done") sized like the Note pill. Unticking or
+  Undo clears it. The starter swipes note mentions the hold.
 - **Delete (Issue #40):** red Delete on the left of Cancel / Save in the edit
   sheet; first tap arms it ("Tap again"), disarms after 3 s. `remove()` in
   `app/store.js`; `firestore.rules` allows owner-only deletes.
